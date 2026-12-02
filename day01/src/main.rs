@@ -5,7 +5,8 @@ use std::{env, fs};
 const DEFAULT_FILEPATH: &str = "./input/input.txt";
 
 fn read_and_parse_input(filepath: &str) -> Vec<u64> {
-    let input = fs::read_to_string(filepath).expect(&format!("Could not read file {}", filepath));
+    let input = fs::read_to_string(filepath)
+        .unwrap_or_else(|e| panic!("Could not read file {filepath}: {e}"));
 
     input
         .trim()
@@ -14,29 +15,20 @@ fn read_and_parse_input(filepath: &str) -> Vec<u64> {
         .collect()
 }
 
-fn solve(crates: &Vec<u64>) -> (u64, u64) {
+fn solve(crates: &[u64]) -> (u64, u64) {
     let mut counts = HashMap::<u64, u32>::new();
 
     for &id in crates.iter() {
         *counts.entry(id).or_insert(0) += 1;
     }
 
-    let counts = {
-        let mut counts = counts.iter().collect::<Vec<_>>();
-        counts.sort_by_key(|(_, count)| *count);
-        counts
-    };
+    let mut by_count: Vec<(u64, u32)> = counts.into_iter().collect();
+    by_count.sort_unstable_by_key(|&(_, count)| count);
 
-    let part_one = counts
-        .iter()
-        .skip(counts.len() - 3)
-        .take(3)
-        .fold(1u64, |prod, (id, _)| prod * **id);
+    let ids = by_count.iter().map(|&(id, _)| id);
 
-    let part_two = counts
-        .iter()
-        .take(3)
-        .fold(1u64, |prod, (id, _)| prod * **id);
+    let part_one = ids.clone().rev().take(3).product();
+    let part_two = ids.take(3).product();
 
     (part_one, part_two)
 }
@@ -54,7 +46,7 @@ fn main() {
         DEFAULT_FILEPATH
     };
 
-    let crates = read_and_parse_input(&filepath);
+    let crates = read_and_parse_input(filepath);
 
     let (part_one, part_two) = solve(&crates);
     println!("Part one: {}", part_one);
